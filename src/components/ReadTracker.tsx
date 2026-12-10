@@ -1,12 +1,14 @@
 "use client";
 import { useEffect } from "react";
-import { supabase } from "../../lib/supabase";
+import { getSupabase, hasSupabaseConfig } from "../../lib/supabase";
 
 /* Sends reader engagement back to the database (posts.view_count / read_count):
    - a "view" once per visit, after 3 seconds on the page
    - a "read" once the reader reaches the end of the article and has spent at least 20 seconds on it */
 export default function ReadTracker({ slug }: { slug: string }) {
   useEffect(() => {
+    if (!hasSupabaseConfig) return;
+    const supabase = getSupabase();
     const once = (kind: "view" | "read") => {
       const k = `videh-${kind}:${slug}`;
       try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch { /* private mode: still count */ }
