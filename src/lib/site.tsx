@@ -36,6 +36,7 @@ export function venueSchema(extra: Record<string, unknown> = {}) {
     image: [abs(OG_IMAGE.url)],
     logo: abs("/icon-512.png"),
     email: B.email,
+    telephone: B.phone,
     description: "Marriage hall and hotel on Ranti Road, Madhubani, Bihar, for tilak, haldi and matkor, vivah, reception and chaturthi.",
     address: { "@type": "PostalAddress", streetAddress: "Khesra No. 2083, Ranti Road, Near Gumti No. 13", addressLocality: "Madhubani", addressRegion: "Bihar", postalCode: "847211", addressCountry: "IN" },
     hasMap: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${B.tradeName}, ${B.addressOneLine}`)}`,
