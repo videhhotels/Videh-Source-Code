@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, RefreshCw, Search, X, Trash2, ExternalLink, Eye, PenLine, ImagePlus, Loader2 } from "lucide-react";
-import { supabase } from "../../../lib/supabase";
+import { getSupabase } from "../../../lib/supabase";
 import { renderMarkdown, readingMinutes, slugify } from "@/lib/markdown";
 
 /* Blog posts table + editor inside the staff CRM. Writes go straight to Supabase (protected by supabase/blog.sql);
@@ -21,7 +21,7 @@ const toLocalInput = (d: string | null) => { if (!d) return ""; const t = new Da
 const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : null);
 
 async function refreshSite(slug: string, oldSlug?: string) {
-  const { data } = await supabase.auth.getSession();
+  const { data } = await getSupabase().auth.getSession();
   const token = data.session?.access_token;
   if (!token) return false;
   const res = await fetch("/api/blog/revalidate", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ slug, oldSlug }) });
@@ -37,7 +37,7 @@ export default function PostsAdmin({ flash }: { flash: (m: string) => void }) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.from("posts").select("*").order("updated_at", { ascending: false }).limit(500);
+    const { data, error } = await getSupabase().from("posts").select("*").order("updated_at", { ascending: false }).limit(500);
     setLoading(false);
     if (error) { setErr(error.message); return; }
     setErr(""); setPosts((data || []) as Post[]);
@@ -107,10 +107,10 @@ function PostEditor({ post, taken, onClose, onSaved, onDeleted }: {
     if (file.size > 5 * 1024 * 1024) { setMsg("Image is over 5 MB — please resize it first."); return; }
     setUploading(true); setMsg("");
     const path = `${new Date().getFullYear()}/${Date.now()}-${slugify(file.name.replace(/\.\w+$/, "")) || "photo"}.${file.type.split("/")[1].replace("jpeg", "jpg")}`;
-    const { error } = await supabase.storage.from("blog").upload(path, file, { contentType: file.type, cacheControl: "31536000" });
+    const { error } = await getSupabase().storage.from("blog").upload(path, file, { contentType: file.type, cacheControl: "31536000" });
     setUploading(false);
     if (error) { setMsg(error.message + (/bucket|not found|policy/i.test(error.message) ? " — run supabase/blog.sql first." : "")); return; }
-    return supabase.storage.from("blog").getPublicUrl(path).data.publicUrl;
+    return getSupabase().storage.from("blog").getPublicUrl(path).data.publicUrl;
   }
 
   async function save(status: "draft" | "published") {
@@ -128,7 +128,7 @@ function PostEditor({ post, taken, onClose, onSaved, onDeleted }: {
       published_at: status === "published" ? (f.published_at || new Date().toISOString()) : f.published_at,
       seo_title: f.seo_title?.trim() || null, seo_description: f.seo_description?.trim() || null,
     };
-    const q = post ? supabase.from("posts").update(row).eq("id", post.id) : supabase.from("posts").insert(row);
+    const q = post ? getSupabase().from("posts").update(row).eq("id", post.id) : getSupabase().from("posts").insert(row);
     const { data, error } = await q.select("*").single();
     setSaving(false);
     if (error) { setMsg(error.message.includes("posts_slug_key") ? "That slug is already used." : error.message); return; }
@@ -138,7 +138,7 @@ function PostEditor({ post, taken, onClose, onSaved, onDeleted }: {
 
   async function remove() {
     if (!post) return;
-    const { error } = await supabase.from("posts").delete().eq("id", post.id);
+    const { error } = await getSupabase().from("posts").delete().eq("id", post.id);
     if (error) { setMsg(error.message); setConfirmDel(false); return; }
     onDeleted(post);
   }

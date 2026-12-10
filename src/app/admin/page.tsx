@@ -4,7 +4,7 @@ import {
   BarChart3, Table2, Download, LogOut, MessageCircle, Phone, RefreshCw, Search, X, Trash2, Mail,
   ChevronLeft, ChevronRight, ArrowUpDown, Database, Inbox, CalendarDays, PhoneCall, Landmark, Trophy, Ban, Menu, Newspaper,
 } from "lucide-react";
-import { supabase } from "../../../lib/supabase";
+import { getSupabase, hasSupabaseConfig } from "../../../lib/supabase";
 import { BUSINESS } from "@/lib/business";
 import PostsAdmin from "@/components/admin/PostsAdmin";
 
@@ -51,6 +51,15 @@ const cell = (l: Lead, k: keyof Lead): string => {
 };
 
 export default function AdminPage() {
+  if (!hasSupabaseConfig) {
+    return <main className="container"><h1>Admin unavailable</h1><p>Supabase is missing from this deployment’s configuration.</p></main>;
+  }
+
+  return <AdminDashboard />;
+}
+
+function AdminDashboard() {
+  const supabase = getSupabase();
   /* ---------- auth ---------- */
   const [session, setSession] = useState<"loading" | "out" | "in">("loading");
   const [email, setEmail] = useState("");
@@ -63,7 +72,7 @@ export default function AdminPage() {
     supabase.auth.getSession().then(({ data }) => { const u = data.session?.user; setUserEmail(u?.email || ""); setSession(u ? "in" : "out"); });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => { setUserEmail(s?.user?.email || ""); setSession(s?.user ? "in" : "out"); });
     return () => sub.subscription.unsubscribe();
-  }, []);
+  }, [supabase]);
   const allowed = STAFF.includes(userEmail.toLowerCase());
 
   async function sendCode(e: React.FormEvent) {
@@ -100,7 +109,7 @@ export default function AdminPage() {
     if (seen.current) { const n = rows.filter(r => !seen.current!.has(r.id)).length; if (n) flash(`${n} new enquir${n > 1 ? "ies" : "y"} arrived`); }
     seen.current = new Set(rows.map(r => r.id));
     setLeads(rows); setUpdated(new Date());
-  }, []);
+  }, [supabase]);
   useEffect(() => {
     if (session !== "in" || !allowed) return;
     load();

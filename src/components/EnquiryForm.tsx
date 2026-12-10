@@ -68,8 +68,8 @@ export default function EnquiryForm({ venue, source, initial = {}, title }: Prop
     };
     let saved = false;
     try {
-      const { supabase } = await import("../../lib/supabase");
-      const { error: dbError } = await supabase.from("enquiries").insert(lead);
+      const { getSupabase } = await import("../../lib/supabase");
+      const { error: dbError } = await getSupabase().from("enquiries").insert(lead);
       if (dbError) throw dbError;
       saved = true;
     } catch (err) {
