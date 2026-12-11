@@ -813,7 +813,7 @@ body:has(.sb-app){overflow:hidden}
 .footer-credit a:hover .newbi-mark{box-shadow:0 0 14px rgba(57,255,20,.35)}
 
 /* Staff hall photo manager */
-.hall-photos-admin { padding: 1rem; }
+.hall-photos-admin { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem; }
 .hall-photos-admin form, .hall-photo-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
 .hall-photos-admin label { display: grid; gap: .35rem; }
 .hall-photos-admin input { width: 100%; max-width: 26rem; }

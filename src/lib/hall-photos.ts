@@ -25,7 +25,14 @@ export async function getHallPhotos(): Promise<HallImageSet> {
       `${url}/storage/v1/object/public/${HALL_PHOTO_BUCKET}/${encodeURIComponent(photo.storage_path)}`,
     );
     const cover = photos.findIndex(photo => photo.is_cover);
-    return { images, alts: photos.map(photo => photo.alt_text), cover: images[Math.max(0, cover)] };
+    const bundled = fallback.images
+      .map((image, index) => ({ image, alt: fallback.alts?.[index] || `${HALL.name} — photo ${index + 1}` }))
+      .filter(photo => !images.includes(photo.image));
+    return {
+      images: [...images, ...bundled.map(photo => photo.image)],
+      alts: [...photos.map(photo => photo.alt_text), ...bundled.map(photo => photo.alt)],
+      cover: images[Math.max(0, cover)],
+    };
   } catch {
     return fallback;
   }

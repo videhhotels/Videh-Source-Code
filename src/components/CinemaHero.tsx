@@ -100,7 +100,7 @@ export default function CinemaHero({ photos }: { photos: HallImageSet }) {
       <div className="cine-cards" aria-label="Featured halls">
         {CARDS.map((c, n) => (
           <Link key={c.label} href={c.href} className={`cine-card cine-card-${n}`}>
-            <img src={cardImages[n] ?? photos.cover} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = "none"; }} />
+            {cardImages[n] && <img src={cardImages[n]} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = "none"; }} />}
             <span className="cine-card-info"><b>{c.label}</b><small>{c.sub}</small></span>
           </Link>
         ))}
