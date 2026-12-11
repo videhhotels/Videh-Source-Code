@@ -3,29 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "../../../lib/supabase";
 import {
-  DEFAULT_HALL_PHOTO_CATEGORY, HALL_PHOTO_BUCKET, HALL_PHOTO_CATEGORY_MAX_LENGTH,
-  HALL_PHOTO_EXTENSIONS, HALL_PHOTO_MAX_BYTES, type HallPhoto,
+  HALL_PHOTO_BUCKET, HALL_PHOTO_EXTENSIONS, HALL_PHOTO_MAX_BYTES, type HallPhoto,
 } from "@/lib/hall-photo-types";
-
-type PhotoDetails = Pick<HallPhoto, "alt_text" | "category">;
-
-const photoCategories = [
-  DEFAULT_HALL_PHOTO_CATEGORY, "Main hall", "Entrance", "Stage", "Seating",
-  "Dining", "Rooms", "Exterior", "Other",
-];
-
-function CategorySelect({ value, disabled, onChange }: {
-  value: string;
-  disabled: boolean;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <select value={value} disabled={disabled} onChange={event => onChange(event.target.value)}>
-      {!photoCategories.includes(value) && <option value={value}>{value}</option>}
-      {photoCategories.map(name => <option key={name} value={name}>{name}</option>)}
-    </select>
-  );
-}
 
 async function refreshGallery() {
   const { data, error } = await getSupabase().auth.getSession();
@@ -43,10 +22,9 @@ function describe(error: unknown) {
 
 export default function HallPhotosAdmin() {
   const [photos, setPhotos] = useState<HallPhoto[]>([]);
-  const [edits, setEdits] = useState<Record<string, PhotoDetails>>({});
+  const [edits, setEdits] = useState<Record<string, string>>({});
   const [file, setFile] = useState<File | null>(null);
   const [alt, setAlt] = useState("");
-  const [category, setCategory] = useState(DEFAULT_HALL_PHOTO_CATEGORY);
   const [busy, setBusy] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -60,10 +38,7 @@ export default function HallPhotosAdmin() {
     if (error) throw new Error(error.message);
     const rows = (data ?? []) as HallPhoto[];
     setPhotos(rows);
-    setEdits(Object.fromEntries(rows.map(photo => [photo.id, {
-      alt_text: photo.alt_text,
-      category: photo.category ?? DEFAULT_HALL_PHOTO_CATEGORY,
-    }])));
+    setEdits(Object.fromEntries(rows.map(photo => [photo.id, photo.alt_text])));
   }, []);
 
   useEffect(() => {
@@ -115,29 +90,18 @@ export default function HallPhotosAdmin() {
     });
   }
 
-  function readDetails(altText: string, category: string): PhotoDetails | null {
-    const alt_text = altText.trim();
-    const categoryName = category.trim() || DEFAULT_HALL_PHOTO_CATEGORY;
-    if (categoryName.length > HALL_PHOTO_CATEGORY_MAX_LENGTH) {
-      setError(`Enter a category of up to ${HALL_PHOTO_CATEGORY_MAX_LENGTH} characters.`);
-      return null;
-    }
-    if (!alt_text || alt_text.length > 200) {
-      setError("Enter alt text between 1 and 200 characters.");
-      return null;
-    }
-    return { alt_text, category: categoryName };
-  }
-
   function upload() {
     if (!file) return;
     const extension = HALL_PHOTO_EXTENSIONS[file.type];
+    const altText = alt.trim();
     if (!extension || file.size <= 0 || file.size > HALL_PHOTO_MAX_BYTES) {
       setError("Select a JPEG, PNG, or WebP image up to 5 MB.");
       return;
     }
-    const details = readDetails(alt, category);
-    if (!details) return;
+    if (!altText || altText.length > 200) {
+      setError("Enter alt text between 1 and 200 characters.");
+      return;
+    }
 
     void save("Uploading photo…", "Photo uploaded.", async () => {
       const supabase = getSupabase();
@@ -147,7 +111,7 @@ export default function HallPhotosAdmin() {
       if (upload.error) throw new Error(upload.error.message);
 
       setBusy("Saving photo details…");
-      const { error } = await supabase.from("hall_photos").insert({ storage_path: path, ...details });
+      const { error } = await supabase.from("hall_photos").insert({ storage_path: path, alt_text: altText });
       if (error) {
         // A connection error can occur after the insert commits. Check before removing the image.
         const check = await supabase.from("hall_photos").select("id").eq("storage_path", path).maybeSingle();
@@ -161,7 +125,6 @@ export default function HallPhotosAdmin() {
       }
       setFile(null);
       setAlt("");
-      setCategory(DEFAULT_HALL_PHOTO_CATEGORY);
     });
   }
 
@@ -179,19 +142,17 @@ export default function HallPhotosAdmin() {
     });
   }
 
-  function saveDetails(photo: HallPhoto) {
-    const edit = edits[photo.id];
-    const details = readDetails(edit.alt_text, edit.category);
-    if (!details) return;
-    void save("Saving photo details…", "Photo details saved.", async () => {
-      const { data, error } = await getSupabase().from("hall_photos").update(details)
+  function saveAlt(photo: HallPhoto) {
+    const value = edits[photo.id]?.trim();
+    if (!value || value.length > 200) {
+      setError("Enter alt text between 1 and 200 characters.");
+      return;
+    }
+    void save("Saving alt text…", "Alt text saved.", async () => {
+      const { data, error } = await getSupabase().from("hall_photos").update({ alt_text: value })
         .eq("id", photo.id).select("id").maybeSingle();
       if (error || !data) throw new Error(error?.message ?? "This photo no longer exists.");
     });
-  }
-
-  function editDetails(id: string, field: keyof PhotoDetails, value: string) {
-    setEdits(current => ({ ...current, [id]: { ...current[id], [field]: value } }));
   }
 
   function remove(photo: HallPhoto) {
@@ -209,16 +170,13 @@ export default function HallPhotosAdmin() {
       <h2 id="hall-photos-title">Hall Photos</h2>
       <form onSubmit={event => { event.preventDefault(); upload(); }}>
         <label className="hall-photo-upload-alt">Alt text
-          <input type="text" value={alt} onChange={event => setAlt(event.target.value)}
-            placeholder="Describe the photo" required maxLength={200} disabled={locked} />
+          <input value={alt} onChange={event => setAlt(event.target.value)}
+            required maxLength={200} disabled={locked} />
         </label>
         <label>Photo (JPEG, PNG, or WebP, up to 5 MB)
           <input type="file" accept="image/jpeg,image/png,image/webp" disabled={locked}
             ref={input => { if (input && !file) input.value = ""; }}
             onChange={event => setFile(event.target.files?.[0] ?? null)} />
-        </label>
-        <label>Category
-          <CategorySelect value={category} disabled={locked} onChange={setCategory} />
         </label>
         <button className="sb-btn" disabled={locked || !file}>Upload photo</button>
       </form>
@@ -239,26 +197,16 @@ export default function HallPhotosAdmin() {
       <ol>
         {photos.map((photo, index) => (
           <li key={photo.id}>
-            <div className="hall-photo-preview">
-              <img src={getSupabase().storage.from(HALL_PHOTO_BUCKET).getPublicUrl(photo.storage_path).data.publicUrl}
-                alt={photo.alt_text} width={112} height={80} loading="lazy" />
-              <label>Alt text <span className="hall-photo-sr-only">for photo {index + 1}</span>
-                <input type="text" value={edits[photo.id]?.alt_text ?? photo.alt_text}
-                  maxLength={200} disabled={locked}
-                  onChange={event => editDetails(photo.id, "alt_text", event.target.value)} />
-              </label>
-            </div>
+            <img src={getSupabase().storage.from(HALL_PHOTO_BUCKET).getPublicUrl(photo.storage_path).data.publicUrl}
+              alt={photo.alt_text} width={112} height={80} loading="lazy" />
             <div>
-              <label>Category <span className="hall-photo-sr-only">for photo {index + 1}</span>
-                <CategorySelect value={edits[photo.id]?.category ?? DEFAULT_HALL_PHOTO_CATEGORY}
-                  disabled={locked} onChange={value => editDetails(photo.id, "category", value)} />
+              <label>Alt text for photo {index + 1}
+                <input value={edits[photo.id] ?? photo.alt_text} maxLength={200} disabled={locked}
+                  onChange={event => setEdits({ ...edits, [photo.id]: event.target.value })} />
               </label>
               <div className="hall-photo-actions">
-                <button className="sb-btn" type="button" disabled={locked || (
-                  edits[photo.id]?.alt_text.trim() === photo.alt_text &&
-                  (edits[photo.id]?.category.trim() || DEFAULT_HALL_PHOTO_CATEGORY) ===
-                    (photo.category ?? DEFAULT_HALL_PHOTO_CATEGORY)
-                )} onClick={() => saveDetails(photo)}>Save details</button>
+                <button className="sb-btn" type="button" disabled={locked || edits[photo.id]?.trim() === photo.alt_text}
+                  onClick={() => saveAlt(photo)}>Save alt text</button>
                 <button className="sb-btn" type="button" disabled={locked || index === 0}
                   onClick={() => move(photo, -1)}>Move up</button>
                 <button className="sb-btn" type="button" disabled={locked || index === photos.length - 1}
