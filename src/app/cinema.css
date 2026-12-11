@@ -817,6 +817,19 @@ body:has(.sb-app){overflow:hidden}
 .hall-photos-admin form, .hall-photo-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
 .hall-photos-admin label { display: grid; gap: .35rem; }
 .hall-photos-admin input { width: 100%; max-width: 26rem; }
+.sb-app .hall-photos-admin input[type="text"],
+.sb-app .hall-photos-admin select {
+  color: #241a2d;
+  background: #fffaf4;
+  border: 1px solid #b9a6b7;
+  border-radius: .375rem;
+  padding: .4rem .55rem;
+}
+.sb-app .hall-photos-admin input[type="text"] { font-family: Georgia, "Times New Roman", serif; }
+.hall-photos-admin input[type="text"]::placeholder { color: #685b6d; }
+.hall-photo-preview { display: grid; align-content: start; gap: .5rem; width: min(100%, 14rem); }
+.hall-photo-upload-alt { flex-basis: 100%; }
+.hall-photo-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .hall-photos-admin ol { list-style: none; padding: 0; }
 .hall-photos-admin li { display: flex; flex-wrap: wrap; gap: 1rem; padding: 1rem 0; }
 .hall-photos-admin li img { object-fit: cover; }
