@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import { ArrowRight, Sparkles, ShieldCheck, HeartHandshake, PhoneCall, Landmark } from "lucide-react";
 import CinemaHero from "@/components/CinemaHero";

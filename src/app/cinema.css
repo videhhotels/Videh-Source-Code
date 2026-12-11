@@ -64,8 +64,8 @@
 .ss-hint{position:absolute;left:0;right:0;bottom:46px;text-align:center;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:rgba(255,255,255,.55)}
 /* reduced motion / no JS: plain stacked text, no pinning */
 .ss.is-static{height:auto;padding:90px 0}
-.ss.is-static .ss-sticky{position:static;height:auto;display:block}
-.ss.is-static .ss-beat{position:static;padding:26px 7vw}.ss.is-static .ss-word,.ss.is-static .ss-dev,.ss.is-static .ss-cta{opacity:1;pointer-events:auto}
+.ss.is-static .ss-sticky{position:static;height:auto;min-height:0;display:block}
+.ss.is-static .ss-beat{position:relative;padding:26px 7vw;visibility:visible}.ss.is-static .ss-word,.ss.is-static .ss-dev,.ss.is-static .ss-cta{opacity:1!important;transform:none!important;filter:none!important;pointer-events:auto!important}
 .ss.is-static .ss-progress,.ss.is-static .ss-hint,.ss.is-static .ss-ring{display:none}
 @media(max-width:760px){.ss{height:360vh}.ss-text{font-size:clamp(32px,9.4vw,54px)}}
 

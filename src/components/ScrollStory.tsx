@@ -22,8 +22,11 @@ export default function ScrollStory() {
   const bar = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
-    const el = wrap.current; if (!el) return;
-        let target = 0, cur = 0, raf = 0, running = false;
+    const el = wrap.current;
+    if (!el || typeof ResizeObserver === "undefined" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.classList.remove("is-static");
+    let target = 0, cur = 0, raf = 0, running = false;
     const N = BEATS.length;
     // Layout is read only on load/resize; while scrolling we only use window.scrollY (no forced layouts).
     let top = 0, span = 1;
@@ -74,11 +77,18 @@ export default function ScrollStory() {
     const ro = new ResizeObserver(relayout); ro.observe(document.body);
     window.addEventListener("scroll", kick, { passive: true });
     window.addEventListener("resize", relayout);
-    return () => { window.removeEventListener("scroll", kick); window.removeEventListener("resize", relayout); ro.disconnect(); clearTimeout(settle); cancelAnimationFrame(raf); };
+    return () => {
+      window.removeEventListener("scroll", kick);
+      window.removeEventListener("resize", relayout);
+      ro.disconnect();
+      clearTimeout(settle);
+      cancelAnimationFrame(raf);
+      el.classList.add("is-static");
+    };
   }, []);
 
   return (
-    <section ref={wrap} className="ss" aria-label="Our story">
+    <section ref={wrap} className="ss is-static" aria-label="Our story">
       <div className="ss-sticky">
         <div className="ss-ring" ref={ring} aria-hidden="true" />
         <div className="ss-vignette" aria-hidden="true" />
