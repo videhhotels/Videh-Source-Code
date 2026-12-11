@@ -7,6 +7,7 @@ import {
 import { getSupabase, hasSupabaseConfig } from "../../../lib/supabase";
 import { BUSINESS } from "@/lib/business";
 import PostsAdmin from "@/components/admin/PostsAdmin";
+import HallPhotosAdmin from "@/components/admin/HallPhotosAdmin";
 
 /* Staff CRM in the style of the Supabase table editor.
    Access is enforced by the database (supabase/crm.sql): only the staff email can read, update or delete rows. */
@@ -118,7 +119,7 @@ function AdminDashboard() {
   }, [session, allowed, load]);
 
   /* ---------- view state ---------- */
-  const [view, setView] = useState<"table" | "dashboard" | "posts">("table");
+  const [view, setView] = useState<"table" | "dashboard" | "posts" | "hall-photos">("table");
   const [filter, setFilter] = useState<"all" | Status>("all");
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ key: keyof Lead; dir: 1 | -1 }>({ key: "created_at", dir: -1 });
@@ -201,6 +202,7 @@ function AdminDashboard() {
           <button className={view === "table" && filter === "all" ? "on" : ""} onClick={() => { setView("table"); setFilter("all"); setNavOpen(false); }}><Table2 size={16} /> enquiries <i>{counts.all}</i></button>
           <button className={view === "posts" ? "on" : ""} onClick={() => { setView("posts"); setNavOpen(false); }}><Newspaper size={16} /> posts</button>
           <div className="sb-group">Views</div>
+          <button className={view === "hall-photos" ? "on" : ""} onClick={() => { setView("hall-photos"); setNavOpen(false); }}>Hall Photos</button>
           {STATUSES.map(s => { const I = STATUS_ICON[s]; return <button key={s} className={view === "table" && filter === s ? "on" : ""} onClick={() => { setView("table"); setFilter(s); setNavOpen(false); }}><I size={15} /> {s} <i>{counts[s]}</i></button>; })}
         </nav>
         <div className="sb-user"><span title={userEmail}>{userEmail}</span><button onClick={() => supabase.auth.signOut()} title="Sign out"><LogOut size={15} /></button></div>
@@ -210,15 +212,15 @@ function AdminDashboard() {
       <main className="sb-main">
         <header className="sb-top">
           <button className="sb-icon sb-menu" onClick={() => setNavOpen(true)} aria-label="Menu"><Menu size={18} /></button>
-          <div className="sb-crumb"><span>public</span> / <b>{view === "dashboard" ? "dashboard" : view === "posts" ? "posts" : "enquiries"}</b>{view === "table" && filter !== "all" && <em>status = {filter}</em>}</div>
-          {view !== "posts" && <div className="sb-top-actions">
+          <div className="sb-crumb"><span>public</span> / <b>{view === "dashboard" ? "dashboard" : view === "posts" ? "posts" : view === "hall-photos" ? "hall photos" : "enquiries"}</b>{view === "table" && filter !== "all" && <em>status = {filter}</em>}</div>
+          {(view === "table" || view === "dashboard") && <div className="sb-top-actions">
             <button className="sb-btn" onClick={() => load()} title="Refresh"><RefreshCw size={14} className={loading ? "sb-spin" : ""} /> <span>Refresh</span></button>
             <button className="sb-btn" onClick={() => exportCsv(sel.size ? leads.filter(l => sel.has(l.id)) : rows)}><Download size={14} /> <span>{sel.size ? `Export ${sel.size}` : "Export CSV"}</span></button>
           </div>}
         </header>
         {err && <div className="sb-banner">{err}{/relation|schema cache|permission|policy|column/i.test(err) && " — run supabase/crm.sql in the Supabase SQL Editor."} <button onClick={() => setErr("")}><X size={14} /></button></div>}
 
-        {view === "posts" ? <PostsAdmin flash={flash} /> : view === "dashboard" ? <Dashboard leads={leads} counts={counts} go={(s) => { setView("table"); setFilter(s); }} open={(id) => { setView("table"); setOpenId(id); }} /> : <>
+        {view === "hall-photos" ? <HallPhotosAdmin /> : view === "posts" ? <PostsAdmin flash={flash} /> : view === "dashboard" ? <Dashboard leads={leads} counts={counts} go={(s) => { setView("table"); setFilter(s); }} open={(id) => { setView("table"); setOpenId(id); }} /> : <>
           <div className="sb-toolbar">
             <label className="sb-search"><Search size={14} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search name, phone, town, notes…" /></label>
             <label className="sb-sort"><ArrowUpDown size={14} />

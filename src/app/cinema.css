@@ -811,3 +811,14 @@ body:has(.sb-app){overflow:hidden}
 .newbi-mark{display:inline-flex;align-items:flex-start;background:#000;color:#39ff14;font-family:Outfit,Inter,system-ui,sans-serif;font-weight:900;letter-spacing:-.02em;font-size:13px;line-height:1;padding:5px 8px;border-radius:6px;border:1px solid rgba(57,255,20,.35)}
 .newbi-mark sup{font-size:8px;font-weight:700;margin-left:1px;top:0;line-height:1;color:#fff}
 .footer-credit a:hover .newbi-mark{box-shadow:0 0 14px rgba(57,255,20,.35)}
+
+/* Staff hall photo manager */
+.hall-photos-admin { padding: 1rem; }
+.hall-photos-admin form, .hall-photo-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.hall-photos-admin label { display: grid; gap: .35rem; }
+.hall-photos-admin input { width: 100%; max-width: 26rem; }
+.hall-photos-admin ol { list-style: none; padding: 0; }
+.hall-photos-admin li { display: flex; flex-wrap: wrap; gap: 1rem; padding: 1rem 0; }
+.hall-photos-admin li img { object-fit: cover; }
+.hall-photos-admin li .hall-photo-actions { margin-top: .5rem; }
+.hall-photos-admin button:disabled { opacity: .55; cursor: not-allowed; }

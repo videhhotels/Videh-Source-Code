@@ -1,0 +1,32 @@
+import { HALL } from "@/lib/data";
+import { HALL_PHOTO_BUCKET, type HallImageSet, type HallPhoto } from "@/lib/hall-photo-types";
+
+export const HALL_PHOTOS_TAG = "hall-photos";
+
+export async function getHallPhotos(): Promise<HallImageSet> {
+  const fallback = {
+    images: HALL.gallery?.length ? HALL.gallery : [HALL.image],
+    alts: HALL.galleryAlt,
+    cover: HALL.image,
+  };
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return fallback;
+
+  try {
+    const response = await fetch(
+      `${url}/rest/v1/hall_photos?select=storage_path,alt_text,is_cover&order=sort_order.asc,id.asc`,
+      { headers: { apikey: key }, next: { tags: [HALL_PHOTOS_TAG], revalidate: 300 } },
+    );
+    if (!response.ok) return fallback;
+    const photos: Pick<HallPhoto, "storage_path" | "alt_text" | "is_cover">[] = await response.json();
+    if (!photos.length) return fallback;
+    const images = photos.map(photo =>
+      `${url}/storage/v1/object/public/${HALL_PHOTO_BUCKET}/${encodeURIComponent(photo.storage_path)}`,
+    );
+    const cover = photos.findIndex(photo => photo.is_cover);
+    return { images, alts: photos.map(photo => photo.alt_text), cover: images[Math.max(0, cover)] };
+  } catch {
+    return fallback;
+  }
+}

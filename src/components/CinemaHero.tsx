@@ -2,18 +2,18 @@
 import Link from "next/link";
 import { Fragment, useEffect, useRef } from "react";
 import { ArrowRight } from "lucide-react";
-import { HALL } from "@/lib/data";
+import type { HallImageSet } from "@/lib/hall-photo-types";
 import MithilaScene from "@/components/MithilaScene";
 
-const IMGS = HALL.gallery && HALL.gallery.length ? HALL.gallery : [HALL.image];
 const CARDS = [
-  { href: "/hall", label: "The hall", sub: "Photos and details", img: IMGS[0] },
-  { href: "/ceremonies", label: "Every ceremony", sub: "Tilak to chaturthi", img: IMGS[1] || IMGS[0] },
-  { href: "/visit", label: "Visit us", sub: "Ranti Road, Madhubani", img: IMGS[2] || IMGS[0] },
+  { href: "/hall", label: "The hall", sub: "Photos and details" },
+  { href: "/ceremonies", label: "Every ceremony", sub: "Tilak to chaturthi" },
+  { href: "/visit", label: "Visit us", sub: "Ranti Road, Madhubani" },
 ];
 const LINES = [["A", "wedding", "hall"], ["that", "feels", "like", "home"]];
 
-export default function CinemaHero() {
+export default function CinemaHero({ photos }: { photos: HallImageSet }) {
+  const cardImages = [photos.cover, ...photos.images.filter(image => image !== photos.cover)];
   const root = useRef<HTMLElement | null>(null);
 
   // Slow parallax: the painting drifts more slowly than the page, the copy fades as you scroll away.
@@ -100,7 +100,7 @@ export default function CinemaHero() {
       <div className="cine-cards" aria-label="Featured halls">
         {CARDS.map((c, n) => (
           <Link key={c.label} href={c.href} className={`cine-card cine-card-${n}`}>
-            <img src={c.img} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = "none"; }} />
+            <img src={cardImages[n] ?? photos.cover} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = "none"; }} />
             <span className="cine-card-info"><b>{c.label}</b><small>{c.sub}</small></span>
           </Link>
         ))}

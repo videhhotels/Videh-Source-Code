@@ -12,15 +12,17 @@ import WeddingRituals from "@/components/WeddingRituals";
 import HowSteps from "@/components/HowSteps";
 import EnquiryForm from "@/components/EnquiryForm";
 import { HALL } from "@/lib/data";
+import { getHallPhotos } from "@/lib/hall-photos";
 
 
-export default function HomePage() {
+export default async function HomePage() {
+  const photos = await getHallPhotos();
   return <>
-    <CinemaHero />
+    <CinemaHero photos={photos} />
 
     <ScrollStory />
 
-    <HallShowcase />
+    <HallShowcase photos={photos} />
 
     <Marquee />
     <WeddingRituals more />

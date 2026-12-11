@@ -5,6 +5,7 @@ import { HALL, money, guestBucket } from "@/lib/data";
 import { BUSINESS as B } from "@/lib/business";
 import EnquiryForm from "@/components/EnquiryForm";
 import Gallery from "@/components/Gallery";
+import { getHallPhotos } from "@/lib/hall-photos";
 
 export const metadata = pageMeta({
   title: "Wedding Hall in Madhubani – Photos & Details",
@@ -16,14 +17,14 @@ const query = `${B.tradeName}, ${B.addressOneLine}`;
 const mapSrc = `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`;
 const directions = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 
-export default function HallPage({ searchParams }: { searchParams: { guests?: string; function?: string; date?: string } }) {
-  const gallery = HALL.gallery && HALL.gallery.length ? HALL.gallery : [HALL.image];
+export default async function HallPage({ searchParams }: { searchParams: { guests?: string; function?: string; date?: string } }) {
+  const photos = await getHallPhotos();
   const hasPrice = HALL.price > 0;
   return <div className="detail-page">
     <JsonLd data={[venueSchema({ amenityFeature: HALL.amenities.map(a => ({ "@type": "LocationFeatureSpecification", name: a, value: true })) }), breadcrumbs([["The hall", "/hall"]])]} />
     <div className="container detail-layout">
       <div className="detail-main">
-        <Gallery images={gallery} alt={HALL.name} alts={HALL.galleryAlt} />
+        <Gallery images={photos.images} alt={HALL.name} alts={photos.alts} />
         <div className="detail-title-row"><div><div className="eyebrow">Wedding venue &amp; hotel in {HALL.city}</div><h1>{HALL.name}</h1><p className="property-location"><MapPin size={15} />{B.addressOneLine}</p></div></div>
         <div className="facts">
           {HALL.capacity && <div><Users size={20} /><span><small>Capacity</small><b>{HALL.capacity}</b></span></div>}

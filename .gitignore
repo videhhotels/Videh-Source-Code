@@ -2,6 +2,7 @@ node_modules
 .next
 out
 .env*
+!.env.example
 .DS_Store
 _backup_before_cinema_update/
 _backup_before_gstin_update/
