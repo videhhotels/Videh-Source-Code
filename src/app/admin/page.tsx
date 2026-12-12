@@ -119,7 +119,7 @@ function AdminDashboard() {
   }, [session, allowed, load]);
 
   /* ---------- view state ---------- */
-  const [view, setView] = useState<"table" | "dashboard" | "blogs" | "hall-photos">("table");
+  const [view, setView] = useState<"table" | "dashboard" | "blogs" | "hall-photos">("dashboard");
   const [filter, setFilter] = useState<"all" | Status>("all");
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ key: keyof Lead; dir: 1 | -1 }>({ key: "created_at", dir: -1 });
@@ -164,11 +164,11 @@ function AdminDashboard() {
   }
   function exportCsv(list: Lead[]) {
     const head = ["created_at", "status", "name", "phone", "email", "wedding_date", "date_flexible", "guests", "ceremonies", "city", "budget", "internal_notes", "message", "source"];
-    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const esc = (v: unknown) => { const s = String(v ?? ""); return `"${(/^[\s]*[=+\-@]|^[\t\r\n]/.test(s) ? "'" + s : s).replace(/"/g, '""')}"`; };
     const csv = [head.join(",")].concat(list.map(l => head.map(h => esc(Array.isArray(l[h as keyof Lead]) ? (l[h as keyof Lead] as string[]).join("; ") : l[h as keyof Lead])).join(","))).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
-    a.download = `enquiries-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    a.download = `enquiries-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   const toggle = (id: string) => setSel(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const allOnPage = shown.length > 0 && shown.every(l => sel.has(l.id));
@@ -178,9 +178,9 @@ function AdminDashboard() {
   if (session === "out" || !allowed) return (
     <div className="sb-app sb-center">
       <form className="sb-login" onSubmit={sent ? verify : sendCode}>
-        <div className="sb-brand"><img src="/videh-logo-128.webp" alt="" width={28} height={28} /> Videh <span>CRM</span></div>
-        <h1>Sign in to your dashboard</h1>
-        <p>Staff only. We email you a one-time 6-digit code.</p>
+        <div className="sb-brand"><img src="/videh-logo-128.webp" alt="" width={28} height={28} /> <strong>VIDEH</strong></div>
+        <h1>Welcome to VIDEH</h1>
+        <p>Manage enquiries, journal articles and hall photos from one secure staff workspace.</p>
         {session === "in" && !allowed && <p className="sb-err">{userEmail} is not on the staff list. <button type="button" className="sb-link" onClick={() => supabase.auth.signOut()}>Sign out</button></p>}
         <label>Email<input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder={BUSINESS.email} autoComplete="email" disabled={sent} /></label>
         {sent && <label>6-digit code from the email<input inputMode="numeric" maxLength={10} autoFocus value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ""))} placeholder="123456" autoComplete="one-time-code" /></label>}
@@ -195,24 +195,24 @@ function AdminDashboard() {
   return (
     <div className="sb-app">
       <aside className={`sb-side ${navOpen ? "is-open" : ""}`}>
-        <div className="sb-brand"><img src="/videh-logo-128.webp" alt="" width={26} height={26} /> Videh <span>CRM</span></div>
+        <div className="sb-brand"><img src="/videh-logo-128.webp" alt="" width={26} height={26} /> <strong>VIDEH</strong></div>
         <nav>
-          <div className="sb-group">Project</div>
+          <div className="sb-group">Workspace</div>
           <button className={view === "dashboard" ? "on" : ""} onClick={() => { setView("dashboard"); setNavOpen(false); }}><BarChart3 size={16} /> Dashboard</button>
-          <button className={view === "table" && filter === "all" ? "on" : ""} onClick={() => { setView("table"); setFilter("all"); setNavOpen(false); }}><Table2 size={16} /> enquiries <i>{counts.all}</i></button>
+          <button className={view === "table" && filter === "all" ? "on" : ""} onClick={() => { setView("table"); setFilter("all"); setNavOpen(false); }}><Table2 size={16} /> Enquiries <i>{counts.all}</i></button>
           <button type="button" className={view === "blogs" ? "on" : ""} aria-pressed={view === "blogs"} onClick={() => { setView("blogs"); setNavOpen(false); }}><Newspaper size={16} /> Blogs</button>
-          <div className="sb-group">Views</div>
+          <div className="sb-group">Enquiry pipeline</div>
           <button className={view === "hall-photos" ? "on" : ""} onClick={() => { setView("hall-photos"); setNavOpen(false); }}>Hall Photos</button>
           {STATUSES.map(s => { const I = STATUS_ICON[s]; return <button key={s} className={view === "table" && filter === s ? "on" : ""} onClick={() => { setView("table"); setFilter(s); setNavOpen(false); }}><I size={15} /> {s} <i>{counts[s]}</i></button>; })}
         </nav>
-        <div className="sb-user"><span title={userEmail}>{userEmail}</span><button onClick={() => supabase.auth.signOut()} title="Sign out"><LogOut size={15} /></button></div>
+        <div className="sb-quick-links"><a href="/" target="_blank" rel="noopener noreferrer">View website ↗</a><a href="/blog" target="_blank" rel="noopener noreferrer">View journal ↗</a></div><div className="sb-user"><span title={userEmail}>{userEmail}</span><button onClick={() => supabase.auth.signOut()} title="Sign out"><LogOut size={15} /></button></div>
       </aside>
       {navOpen && <div className="sb-scrim" onClick={() => setNavOpen(false)} />}
 
       <main className="sb-main">
         <header className="sb-top">
           <button className="sb-icon sb-menu" onClick={() => setNavOpen(true)} aria-label="Menu"><Menu size={18} /></button>
-          <div className="sb-crumb"><span>public</span> / <b>{view === "dashboard" ? "dashboard" : view === "blogs" ? "Blogs" : view === "hall-photos" ? "hall photos" : "enquiries"}</b>{view === "table" && filter !== "all" && <em>status = {filter}</em>}</div>
+          <div className="sb-crumb"><span>Staff workspace</span> / <b>{view === "dashboard" ? "dashboard" : view === "blogs" ? "Blogs" : view === "hall-photos" ? "hall photos" : "enquiries"}</b>{view === "table" && filter !== "all" && <em>status = {filter}</em>}</div>
           {(view === "table" || view === "dashboard") && <div className="sb-top-actions">
             <button className="sb-btn" onClick={() => load()} title="Refresh"><RefreshCw size={14} className={loading ? "sb-spin" : ""} /> <span>Refresh</span></button>
             <button className="sb-btn" onClick={() => exportCsv(sel.size ? leads.filter(l => sel.has(l.id)) : rows)}><Download size={14} /> <span>{sel.size ? `Export ${sel.size}` : "Export CSV"}</span></button>
@@ -340,6 +340,7 @@ function Dashboard({ leads, counts, go, open }: { leads: Lead[]; counts: Record<
     ["Site visits", counts["site visit"], "booked visits", "site visit"], ["Booked", counts.won, "status = won", "won"], ["Win rate", `${conv}%`, "won ÷ (won + lost)", "won"],
   ];
   return <div className="sb-dash">
+    <section className="sb-welcome"><div><span>VIDEH · STAFF WORKSPACE</span><h1>Overview</h1><p>Track enquiries, upcoming celebrations and the progress of your venue.</p></div><button className="sb-btn sb-btn-green" onClick={() => go("new")}>Review new enquiries</button></section>
     <div className="sb-kpis">{kpis.map(([t, v, s, f]) => <button key={t} onClick={() => go(f)}><small>{t}</small><b>{v}</b><span>{s}</span></button>)}</div>
     <div className="sb-cards">
       <section className="sb-card"><h3>Enquiries per month</h3>
