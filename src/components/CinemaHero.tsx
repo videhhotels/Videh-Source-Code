@@ -21,11 +21,18 @@ export default function CinemaHero({ photos }: { photos: HallImageSet }) {
   // browser re-style every element inside the hero on every scroll frame).
   useEffect(() => {
     const el = root.current; if (!el) return;
+    const phone = window.matchMedia("(max-width: 760px)");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const art = Array.from(el.querySelectorAll<HTMLElement>(".ms, .cine-bg"));
     const copy = el.querySelector<HTMLElement>(".cine-copy");
     let raf = 0, last = -1;
     const apply = () => {
       raf = 0;
+      if (phone.matches || reduced.matches) {
+        if (last !== -1) { art.forEach(a => a.style.removeProperty("transform")); copy?.style.removeProperty("opacity"); }
+        last = -1;
+        return;
+      }
       const y = Math.min(window.scrollY, window.innerHeight);
       if (y === last) return;      // already past the hero: nothing to do
       last = y;
@@ -36,7 +43,8 @@ export default function CinemaHero({ photos }: { photos: HallImageSet }) {
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(apply); };
     apply();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
+    phone.addEventListener("change", onScroll); reduced.addEventListener("change", onScroll);
+    return () => { window.removeEventListener("scroll", onScroll); phone.removeEventListener("change", onScroll); reduced.removeEventListener("change", onScroll); cancelAnimationFrame(raf); };
   }, []);
 
   // 3D: the painting tilts with the pointer (or sways gently on its own, e.g. on phones).
@@ -44,6 +52,8 @@ export default function CinemaHero({ photos }: { photos: HallImageSet }) {
   useEffect(() => {
     const el = root.current; if (!el) return;
     const stage = el.querySelector<HTMLElement>(".ms-stage"); if (!stage) return;
+    const phone = window.matchMedia("(max-width: 760px)");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const nav = navigator as Navigator & { deviceMemory?: number };
     const lite = (nav.deviceMemory !== undefined && nav.deviceMemory <= 4) || (navigator.hardwareConcurrency || 8) <= 4;
     if (lite) el.classList.add("is-lite");
@@ -56,7 +66,7 @@ export default function CinemaHero({ photos }: { photos: HallImageSet }) {
       start();
     };
     const tick = (t: number) => {
-      if (!visible) { running = false; return; }
+      if (!visible || phone.matches || reduced.matches) { running = false; stage.style.removeProperty("transform"); return; }
       raf = requestAnimationFrame(tick);
       if (t - prev < 32) return;   // ~30 fps is plenty for a slow sway
       prev = t;
@@ -66,7 +76,9 @@ export default function CinemaHero({ photos }: { photos: HallImageSet }) {
       cx += (tx - cx) * 0.1; cy += (ty - cy) * 0.1;
       stage.style.transform = `rotateX(${(-cy * 5).toFixed(2)}deg) rotateY(${(cx * 7).toFixed(2)}deg)`;
     };
-    function start() { if (!running && visible) { running = true; raf = requestAnimationFrame(tick); } }
+    function start() { if (!running && visible && !phone.matches && !reduced.matches) { running = true; raf = requestAnimationFrame(tick); } }
+    const sync = () => { if (phone.matches || reduced.matches) { cancelAnimationFrame(raf); running = false; stage.style.removeProperty("transform"); } else start(); };
+    phone.addEventListener("change", sync); reduced.addEventListener("change", sync);
     el.addEventListener("pointermove", onMove);
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
@@ -75,7 +87,7 @@ export default function CinemaHero({ photos }: { photos: HallImageSet }) {
     }, { threshold: 0 });
     io.observe(el);
     start();
-    return () => { cancelAnimationFrame(raf); el.removeEventListener("pointermove", onMove); io.disconnect(); };
+    return () => { cancelAnimationFrame(raf); phone.removeEventListener("change", sync); reduced.removeEventListener("change", sync); el.removeEventListener("pointermove", onMove); io.disconnect(); };
   }, []);
 
   let w = 0;
@@ -100,7 +112,7 @@ export default function CinemaHero({ photos }: { photos: HallImageSet }) {
       <div className="cine-cards" aria-label="Featured halls">
         {CARDS.map((c, n) => (
           <Link key={c.label} href={c.href} className={`cine-card cine-card-${n}`}>
-            {cardImages[n] && <img src={cardImages[n]} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = "none"; }} />}
+            {cardImages[n] && <img src={cardImages[n]} alt="" loading={n === 0 ? "eager" : "lazy"} fetchPriority={n === 0 ? "high" : "auto"} decoding="async" onError={e => { e.currentTarget.style.display = "none"; }} />}
             <span className="cine-card-info"><b>{c.label}</b><small>{c.sub}</small></span>
           </Link>
         ))}
