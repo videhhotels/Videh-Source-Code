@@ -862,3 +862,50 @@ body:has(.sb-app){overflow:hidden}
 .sb-app .sb-format-tools button{font-size:12px}
 .sb-app .sb-app:focus-visible,.sb-app button:focus-visible,.sb-app a:focus-visible,.sb-app select:focus-visible{outline:2px solid #e4c58b;outline-offset:2px}
 @media(max-width:640px){.sb-app .sb-top{padding-inline:10px;height:54px}.sb-app .sb-dash{padding:12px}.sb-app .sb-welcome{padding:16px}.sb-app .sb-login{padding:24px}.sb-app .sb-cms-summary{padding:10px}.sb-app .sb-welcome h1{font-size:25px}}
+
+
+/* Phone homepage: keep the hero content and photos in the document flow.
+   Desktop retains the overlapping, bottom-edge cinematic composition. */
+@media (max-width:760px) {
+  .site-header.is-home{position:sticky;top:0}
+  .cine{min-height:0;padding:clamp(36px,9vw,56px) 16px 32px;justify-content:flex-start;gap:26px}
+  .cine-copy{width:100%;max-width:520px;opacity:1!important}
+  .cine-kicker,.cine-word,.cine-sub,.cine-actions,.cine-fine{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
+  .cine h1{font-size:clamp(34px,8.8vw,56px);line-height:1.13}
+  .cine-sub{margin:14px auto 18px;max-width:36ch;font-size:16px;line-height:1.45}
+  .cine-actions{gap:9px}
+  .cine-actions .cine-btn{justify-content:center;padding:11px 14px;font-size:13px;min-height:44px}
+  .cine-fine{margin-top:12px;font-size:12px;line-height:1.4}
+  .cine-cards{position:relative;inset:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:520px;gap:10px;padding:0;align-items:stretch;pointer-events:auto}
+  .cine .cine-card,.cine .cine-card:hover,.cine .cine-card:focus-visible{display:block;width:100%;min-width:0;aspect-ratio:4/3;border:3px solid #fff;border-radius:12px;background:#52372f;transform:none;box-shadow:0 8px 19px rgba(67,30,20,.18);overflow:hidden}
+  .cine .cine-card-0{grid-column:1/-1;aspect-ratio:16/9}
+  .cine .cine-card img,.cine .cine-card:hover img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;transform:none}
+  .cine .cine-card-info,.cine .cine-card:hover .cine-card-info{display:flex;opacity:1;transform:none;padding:22px 9px 8px;background:linear-gradient(transparent,rgba(22,12,14,.86));line-height:1.2}
+  .cine .cine-card-info b{font-size:clamp(15px,4vw,20px);color:#fff}
+  .cine .cine-card-info small{font-size:11px;line-height:1.2}
+  .cine .cine-card-0 .cine-card-info{padding:32px 12px 11px}
+  .cine .cine-card:before{display:none}
+  .cine .ms{inset:0;will-change:auto;transform:none!important}
+  .cine .ms-stage{transform:none!important;will-change:auto}
+  .cine .ms-petal,.cine .ms-spark{display:none}
+  .cine:before{background:radial-gradient(ellipse at 50% 22%,rgba(255,249,234,.97),rgba(255,249,234,.75) 52%,rgba(255,249,234,.22) 95%)}
+  /* A compact, readable story instead of a 3.6-screen pinned animation. */
+  .ss,.ss.is-static{height:auto;padding:34px 0 38px}
+  .ss .ss-sticky,.ss.is-static .ss-sticky{position:relative;top:auto;height:auto;min-height:0;display:grid;gap:8px;overflow:hidden}
+  .ss .ss-beat,.ss.is-static .ss-beat{position:relative;inset:auto;padding:10px 18px;visibility:visible!important}
+  .ss .ss-dev,.ss .ss-word,.ss .ss-cta{opacity:1!important;transform:none!important;filter:none!important;pointer-events:auto!important}
+  .ss .ss-dev{font-size:17px;margin:0 0 9px;padding:4px 14px}
+  .ss .ss-text{font-size:clamp(24px,6.5vw,36px);line-height:1.25;word-spacing:0}
+  .ss .ss-cta{margin-top:15px}
+  .ss .ss-ring,.ss .ss-progress,.ss .ss-hint{display:none}
+  .ss .ss-vignette{pointer-events:none}
+}
+@media (max-width:760px) and (prefers-reduced-motion:no-preference){
+  .cine .cine-card img{animation:phonePhotoArrive .65s ease-out both}
+  .cine .cine-card-1 img{animation-delay:.08s}
+  .cine .cine-card-2 img{animation-delay:.16s}
+}
+@keyframes phonePhotoArrive{from{transform:scale(1.035)}to{transform:scale(1)}}
+@media (max-width:760px) and (prefers-reduced-motion:reduce){
+  .cine .ms-a,.cine .ms-a img{animation:none!important}
+}
