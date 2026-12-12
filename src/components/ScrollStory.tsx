@@ -23,8 +23,11 @@ export default function ScrollStory() {
 
   useEffect(() => {
     const el = wrap.current;
-    if (!el || typeof ResizeObserver === "undefined" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const phone = window.matchMedia("(max-width: 760px)");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function setup(el: HTMLElement) {
+    if (phone.matches || reduced.matches) return;
     el.classList.remove("is-static");
     let target = 0, cur = 0, raf = 0, running = false;
     const N = BEATS.length;
@@ -84,6 +87,17 @@ export default function ScrollStory() {
       clearTimeout(settle);
       cancelAnimationFrame(raf);
       el.classList.add("is-static");
+      beatEls.current.forEach(b => b?.classList.remove("is-on", "is-off"));
+    };
+    }
+    let cleanup = setup(el);
+    const sync = () => { cleanup?.(); cleanup = setup(el); };
+    phone.addEventListener("change", sync);
+    reduced.addEventListener("change", sync);
+    return () => {
+      cleanup?.();
+      phone.removeEventListener("change", sync);
+      reduced.removeEventListener("change", sync);
     };
   }, []);
 
