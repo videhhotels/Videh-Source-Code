@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, RefreshCw, Search, X, Trash2, ExternalLink, Eye, PenLine, ImagePlus, Loader2 } from "lucide-react";
 import { getSupabase } from "../../../lib/supabase";
 import { renderMarkdown, readingMinutes, slugify } from "@/lib/markdown";
@@ -24,8 +24,10 @@ async function refreshSite(slug: string, oldSlug?: string) {
   const { data } = await getSupabase().auth.getSession();
   const token = data.session?.access_token;
   if (!token) return false;
-  const res = await fetch("/api/blog/revalidate", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ slug, oldSlug }) });
-  return res.ok;
+  try {
+    const res = await fetch("/api/blog/revalidate", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ slug, oldSlug }) });
+    return res.ok;
+  } catch { return false; }
 }
 
 export default function PostsAdmin({ flash }: { flash: (m: string) => void }) {
@@ -33,6 +35,7 @@ export default function PostsAdmin({ flash }: { flash: (m: string) => void }) {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "draft" | "published" | "scheduled">("all");
   const [editing, setEditing] = useState<Post | "new" | null>(null);
 
   const load = useCallback(async () => {
@@ -44,15 +47,18 @@ export default function PostsAdmin({ flash }: { flash: (m: string) => void }) {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const shown = useMemo(() => { const n = q.trim().toLowerCase(); return posts.filter(p => !n || [p.title, p.slug, p.category, p.excerpt].some(v => (v || "").toLowerCase().includes(n))); }, [posts, q]);
-  const live = posts.filter(p => p.status === "published").length;
+  const scheduled = (p: Post) => p.status === "published" && !!p.published_at && new Date(p.published_at) > new Date();
+  const shown = useMemo(() => { const n = q.trim().toLowerCase(); return posts.filter(p => (statusFilter === "all" || (statusFilter === "scheduled" ? scheduled(p) : statusFilter === "published" ? p.status === "published" && !scheduled(p) : p.status === "draft")) && (!n || [p.title, p.slug, p.category, p.excerpt].some(v => (v || "").toLowerCase().includes(n)))); }, [posts, q, statusFilter]);
+  const live = posts.filter(p => p.status === "published" && !scheduled(p)).length;
 
   return <>
     {err && <div className="sb-banner">{err}{/relation|schema cache|does not exist|permission|policy/i.test(err) && " — run supabase/blog.sql in the Supabase SQL Editor."} <button onClick={() => setErr("")}><X size={14} /></button></div>}
+    <div className="sb-cms-summary"><span>All articles <strong>{posts.length}</strong></span><span>Published <strong>{live}</strong></span><span>Drafts <strong>{posts.filter(p => p.status === "draft").length}</strong></span><span>Scheduled <strong>{posts.filter(scheduled).length}</strong></span></div>
     <div className="sb-toolbar">
       <label className="sb-search"><Search size={14} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search title, slug, category…" /></label>
+      <select className="sb-cms-filter" aria-label="Filter blogs by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}><option value="all">All statuses</option><option value="draft">Drafts</option><option value="published">Published</option><option value="scheduled">Scheduled</option></select>
       <button className="sb-btn" onClick={load} title="Refresh"><RefreshCw size={14} className={loading ? "sb-spin" : ""} /> <span>Refresh</span></button>
-      <button className="sb-btn sb-btn-green" onClick={() => setEditing("new")}><Plus size={14} /> <span>New post</span></button>
+      <button className="sb-btn sb-btn-green" onClick={() => setEditing("new")}><Plus size={14} /> <span>New blog</span></button>
     </div>
     <div className="sb-grid" role="region" aria-label="posts table" tabIndex={0}>
       <table>
@@ -93,6 +99,18 @@ function PostEditor({ post, taken, onClose, onSaved, onDeleted }: {
   const [slugTouched, setSlugTouched] = useState(!!post);
   const [tags, setTags] = useState((post?.tags || []).join(", "));
   const [tab, setTab] = useState<"write" | "preview">("write");
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  function format(before: string, after: string, placeholder: string) {
+    const el = editorRef.current;
+    if (!el) return;
+    const start = el.selectionStart, end = el.selectionEnd;
+    const selected = f.content_md.slice(start, end) || placeholder;
+    const replacement = before + selected + after;
+    const next = f.content_md.slice(0, start) + replacement + f.content_md.slice(end);
+    if (next.length > 60000) return;
+    set("content_md", next);
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(start + before.length, start + before.length + selected.length); });
+  }
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState("");
@@ -159,7 +177,14 @@ function PostEditor({ post, taken, onClose, onSaved, onDeleted }: {
           <div className="sb-tabs"><button className={tab === "write" ? "on" : ""} onClick={() => setTab("write")}><PenLine size={13} /> Write</button><button className={tab === "preview" ? "on" : ""} onClick={() => setTab("preview")}><Eye size={13} /> Preview</button>
             <label className="sb-btn sb-mini">{uploading ? <Loader2 size={13} className="sb-spin" /> : <ImagePlus size={13} />} Add photo<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={async e => { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; const url = await upload(file); if (url) set("content_md", `${f.content_md.trimEnd()}\n\n![Describe the photo](${url})\n\n`); }} /></label></div>
           {tab === "write"
-            ? <textarea className="sb-editor" rows={18} value={f.content_md} onChange={e => set("content_md", e.target.value)} placeholder={"Write the post here. Leave a blank line between paragraphs.\n\n## A heading\n\nSome text with **bold** words and a [link](/enquire).\n\n- a bullet\n- another bullet"} />
+            ? <><div className="sb-format-tools" role="toolbar" aria-label="Article formatting">{[
+            ["Heading", "\n\n## ", "\n\n", "Heading"],
+            ["Bold", "**", "**", "Bold text"],
+            ["Italic", "*", "*", "Italic text"],
+            ["List", "\n\n- ", "\n\n", "List item"],
+            ["Quote", "\n\n> ", "\n\n", "Quote"],
+            ["Link", "[", "](https://example.com)", "Link text"],
+          ].map(([label, before, after, placeholder]) => <button key={label} type="button" className="sb-btn" onMouseDown={e => e.preventDefault()} onClick={() => format(before, after, placeholder)}>{label}</button>)}</div><textarea ref={editorRef} className="sb-editor" rows={18} maxLength={60000} value={f.content_md} onChange={e => set("content_md", e.target.value)} placeholder={"Write the post here. Leave a blank line between paragraphs.\n\n## A heading\n\nSome text with **bold** words and a [link](/enquire).\n\n- a bullet\n- another bullet"} /></>
             : <div className="sb-preview post-body" dangerouslySetInnerHTML={{ __html: preview || "<p><i>Nothing written yet.</i></p>" }} />}
           <small className="sb-help">## heading · ### small heading · **bold** · *italic* · [text](link) · - bullet · 1. numbered · &gt; quote · blank line = new paragraph</small>
         </div>
@@ -193,8 +218,8 @@ function PostEditor({ post, taken, onClose, onSaved, onDeleted }: {
           ? <div><button className="sb-btn sb-btn-danger" onClick={remove}><Trash2 size={14} /> Yes, delete</button><button className="sb-btn" onClick={() => setConfirmDel(false)}>Keep</button></div>
           : <button className="sb-btn sb-btn-danger" onClick={() => setConfirmDel(true)}><Trash2 size={14} /> Delete</button>) : <span />}
         <div>
-          <button className="sb-btn" disabled={saving} onClick={() => save("draft")}>{f.status === "published" ? "Unpublish" : "Save draft"}</button>
-          <button className="sb-btn sb-btn-green" disabled={saving} onClick={() => save("published")}>{saving ? "Saving…" : f.status === "published" ? "Update" : "Publish"}</button>
+          <button className="sb-btn" disabled={saving || uploading} onClick={() => save("draft")}>{f.status === "published" ? "Unpublish" : "Save draft"}</button>
+          <button className="sb-btn sb-btn-green" disabled={saving || uploading} onClick={() => save("published")}>{saving ? "Saving…" : f.status === "published" ? "Update" : "Publish"}</button>
         </div>
       </footer>
     </aside>
