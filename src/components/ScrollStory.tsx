@@ -26,8 +26,78 @@ export default function ScrollStory() {
     if (!el || typeof ResizeObserver === "undefined") return;
     const phone = window.matchMedia("(max-width: 760px)");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // Touch screens keep the original scroll-controlled story, with lighter
+    // transitions and a viewport that accounts for the sticky navigation.
+    function setupPhone(el: HTMLElement) {
+      const sticky = el.querySelector<HTMLElement>(".ss-sticky");
+      if (!sticky) return;
+      const beats = beatEls.current;
+      const header = document.querySelector<HTMLElement>(".site-header");
+      el.classList.remove("is-static");
+      el.classList.add("is-phone-motion");
+      let start = 0, span = 1, target = 0, cur = 0, raf = 0;
+      const measure = () => { target = clamp((window.scrollY - start) / span); };
+      const paint = () => {
+        raf = 0;
+        cur += (target - cur) * 0.19;
+        if (Math.abs(target - cur) < 0.0005) cur = target;
+        const pos = cur * (BEATS.length - 1);
+        const active = Math.round(pos);
+        beats.forEach((b, i) => {
+          if (!b) return;
+          const delta = i - pos;
+          const distance = Math.abs(delta);
+          // Hold a readable phrase; fade to the next only near the midpoint.
+          const alpha = 1 - clamp((distance - 0.30) / 0.40);
+          b.style.opacity = String(alpha);
+          b.style.visibility = alpha > 0 ? "visible" : "hidden";
+          b.style.transform = `translate3d(0,${(clamp(delta, -1, 1) * 34).toFixed(1)}px,0)`;
+          b.setAttribute("aria-hidden", String(i !== active));
+          const cta = b.querySelector<HTMLAnchorElement>(".ss-cta");
+          if (cta) { cta.tabIndex = i === active ? 0 : -1; cta.style.pointerEvents = i === active ? "auto" : "none"; }
+        });
+        if (ring.current) ring.current.style.transform = `translate(-50%,-50%) rotate(${(cur * 105).toFixed(1)}deg)`;
+        if (bar.current) bar.current.style.transform = `scaleX(${cur.toFixed(4)})`;
+        if (cur !== target) raf = requestAnimationFrame(paint);
+      };
+      const kick = () => { measure(); if (!raf) raf = requestAnimationFrame(paint); };
+      const layout = () => {
+        const offset = header ? Math.ceil(header.getBoundingClientRect().height) : 0;
+        el.style.setProperty("--ss-header", `${offset}px`);
+        const r = el.getBoundingClientRect();
+        start = r.top + window.scrollY - offset;
+        span = Math.max(1, r.height - sticky.offsetHeight);
+        kick();
+      };
+      layout();
+      cur = target;
+      cancelAnimationFrame(raf); paint();
+      const ro = new ResizeObserver(layout);
+      ro.observe(el);
+      if (header) ro.observe(header);
+      window.addEventListener("scroll", kick, { passive: true });
+      window.addEventListener("resize", layout);
+      return () => {
+        window.removeEventListener("scroll", kick);
+        window.removeEventListener("resize", layout);
+        ro.disconnect(); cancelAnimationFrame(raf);
+        el.classList.remove("is-phone-motion");
+        el.classList.add("is-static");
+        el.style.removeProperty("--ss-header");
+        beats.forEach(b => {
+          if (!b) return;
+          b.style.removeProperty("opacity"); b.style.removeProperty("visibility"); b.style.removeProperty("transform");
+          b.removeAttribute("aria-hidden");
+          const cta = b.querySelector<HTMLAnchorElement>(".ss-cta");
+          if (cta) { cta.removeAttribute("tabindex"); cta.style.removeProperty("pointer-events"); }
+        });
+        ring.current?.style.removeProperty("transform");
+        bar.current?.style.removeProperty("transform");
+      };
+    }
     function setup(el: HTMLElement) {
-    if (phone.matches || reduced.matches) return;
+    if (reduced.matches) return;
+    if (phone.matches) return setupPhone(el);
     el.classList.remove("is-static");
     let target = 0, cur = 0, raf = 0, running = false;
     const N = BEATS.length;
