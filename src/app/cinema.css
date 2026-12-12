@@ -823,3 +823,42 @@ body:has(.sb-app){overflow:hidden}
 .hall-photos-admin li img { object-fit: cover; }
 .hall-photos-admin li .hall-photo-actions { margin-top: .5rem; }
 .hall-photos-admin button:disabled { opacity: .55; cursor: not-allowed; }
+
+
+/* VIDEH staff workspace — scoped to the existing admin UI. */
+.sb-app{--sb-bg:#10261f;--sb-panel:#18372c;--sb-raise:#244438;--sb-line:#29483c;--sb-line2:#3b5b4c;--sb-text:#f4f5ee;--sb-mute:#c0d1c5;--sb-dim:#9bb6a5;--sb-green:#e4c58b;--sb-green-d:#315f49;background:var(--sb-bg)}
+.sb-app.sb-center{background:radial-gradient(ellipse at 20% 15%,#315647 0%,#142f25 44%,#10261f 100%)}
+.sb-app .sb-brand{gap:12px;letter-spacing:.14em;color:#f9e9c8;font-size:21px}
+.sb-app .sb-brand img{width:36px;height:36px;border:1px solid #cfb16d66;border-radius:9px;object-fit:contain}
+.sb-app .sb-side{background:#142e25;padding:20px 14px;border-right:1px solid #355246}
+.sb-app .sb-side nav button{padding:10px 11px;border-radius:8px}
+.sb-app .sb-side nav button.on{background:#315647;box-shadow:inset 3px 0 #e4c58b;color:#fff}
+.sb-app .sb-side nav button:hover{background:#244438}
+.sb-app .sb-group{color:#a9c2b1;font-size:10px;font-weight:700;letter-spacing:.12em}
+.sb-app .sb-quick-links{display:grid;gap:8px;padding:12px 9px;color:#d7e6d8;font-size:12px}
+.sb-app .sb-quick-links a:hover{color:#e4c58b}
+.sb-app .sb-top{height:62px;background:#18372c;padding-inline:20px}
+.sb-app .sb-login{border:1px solid #d4b47655;border-radius:18px;padding:32px;box-shadow:0 24px 80px #07150d99}
+.sb-app .sb-login input,.sb-app .sb-search,.sb-app .sb-sort,.sb-app .sb-sort select,.sb-app .sb-bulk select{background:#10261f}
+.sb-app .sb-login .sb-btn{height:42px}
+.sb-app .sb-btn{border-radius:8px;min-height:32px}
+.sb-app .sb-btn-green{background:#315f49;border-color:#648c72;color:#fff}
+.sb-app .sb-btn-green:hover{background:#42785b;border-color:#d7b66c}
+.sb-app .sb-dash{padding:20px;gap:18px}
+.sb-app .sb-welcome{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:22px 24px;border:1px solid #527260;border-radius:14px;background:linear-gradient(105deg,#234c3b,#18372c);margin-bottom:18px}
+.sb-app .sb-welcome span{font-size:10px;letter-spacing:.16em;color:#e4c58b;font-weight:700}
+.sb-app .sb-welcome h1{font-size:30px;font-weight:650;line-height:1.15;margin:7px 0;color:#fff}
+.sb-app .sb-welcome p{margin:0;color:#cadbd0;font-size:13px}
+.sb-app .sb-kpis button,.sb-app .sb-card{background:#18372c;border:1px solid #355749;border-radius:12px;box-shadow:0 3px 15px #07150d26}
+.sb-app .sb-kpis button{border-top:2px solid #bda16a}
+.sb-app .sb-kpis button b{color:#f0d39a}
+.sb-app .sb-grid th{background:#1c392e}
+.sb-app .sb-grid tbody tr:hover{background:#244438}
+.sb-app .sb-cms-summary{display:flex;gap:10px;flex-wrap:wrap;padding:14px 16px;background:#18372c;border-bottom:1px solid var(--sb-line)}
+.sb-app .sb-cms-summary span{border:1px solid #3b5b4c;padding:9px 13px;border-radius:8px;color:#dce9df}
+.sb-app .sb-cms-summary strong{color:#e4c58b;margin-left:5px}
+.sb-app .sb-cms-filter{min-height:32px;background:#10261f;border:1px solid #3b5b4c;border-radius:8px;padding:4px 9px}
+.sb-app .sb-format-tools{display:flex;gap:6px;flex-wrap:wrap;padding:8px 0}
+.sb-app .sb-format-tools button{font-size:12px}
+.sb-app .sb-app:focus-visible,.sb-app button:focus-visible,.sb-app a:focus-visible,.sb-app select:focus-visible{outline:2px solid #e4c58b;outline-offset:2px}
+@media(max-width:640px){.sb-app .sb-top{padding-inline:10px;height:54px}.sb-app .sb-dash{padding:12px}.sb-app .sb-welcome{padding:16px}.sb-app .sb-login{padding:24px}.sb-app .sb-cms-summary{padding:10px}.sb-app .sb-welcome h1{font-size:25px}}
