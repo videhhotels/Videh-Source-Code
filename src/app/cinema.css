@@ -889,16 +889,24 @@ body:has(.sb-app){overflow:hidden}
   .cine .ms-stage{transform:none!important;will-change:auto}
   .cine .ms-petal,.cine .ms-spark{display:none}
   .cine:before{background:radial-gradient(ellipse at 50% 22%,rgba(255,249,234,.97),rgba(255,249,234,.75) 52%,rgba(255,249,234,.22) 95%)}
-  /* A compact, readable story instead of a 3.6-screen pinned animation. */
-  .ss,.ss.is-static{height:auto;padding:34px 0 38px}
-  .ss .ss-sticky,.ss.is-static .ss-sticky{position:relative;top:auto;height:auto;min-height:0;display:grid;gap:8px;overflow:hidden}
-  .ss .ss-beat,.ss.is-static .ss-beat{position:relative;inset:auto;padding:10px 18px;visibility:visible!important}
-  .ss .ss-dev,.ss .ss-word,.ss .ss-cta{opacity:1!important;transform:none!important;filter:none!important;pointer-events:auto!important}
-  .ss .ss-dev{font-size:17px;margin:0 0 9px;padding:4px 14px}
-  .ss .ss-text{font-size:clamp(24px,6.5vw,36px);line-height:1.25;word-spacing:0}
-  .ss .ss-cta{margin-top:15px}
-  .ss .ss-ring,.ss .ss-progress,.ss .ss-hint{display:none}
+  /* Accessible stacked fallback; animated phones get a dedicated sticky scene. */
+  .ss.is-static{height:auto;padding:34px 0 38px}
+  .ss.is-static .ss-sticky{position:relative;top:auto;height:auto;min-height:0;display:grid;gap:8px;overflow:hidden}
+  .ss.is-static .ss-beat{position:relative;inset:auto;padding:10px 18px;visibility:visible!important}
+  .ss .ss-dev{font-size:17px;margin:0 0 14px;padding:5px 14px}
+  .ss .ss-text{font-size:clamp(27px,7.6vw,44px);line-height:1.22;word-spacing:0}
+  .ss .ss-cta{margin-top:24px}
   .ss .ss-vignette{pointer-events:none}
+  .ss.is-phone-motion{height:300vh;height:300svh;padding:0}
+  .ss.is-phone-motion .ss-sticky{position:sticky;top:var(--ss-header,0px);height:max(240px,calc(100vh - var(--ss-header,0px)));height:max(240px,calc(100svh - var(--ss-header,0px)));min-height:0;display:grid;overflow:hidden;perspective:none}
+  .ss.is-phone-motion .ss-beat{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px 20px 86px;opacity:0;visibility:hidden;pointer-events:none}
+  .ss.is-phone-motion .ss-beat:first-of-type{opacity:1;visibility:visible}
+  .ss.is-phone-motion .ss-word,.ss.is-phone-motion .ss-dev,.ss.is-phone-motion .ss-cta{opacity:1!important;transform:none!important;filter:none!important}
+  .ss.is-phone-motion .ss-cta{pointer-events:none;max-width:100%;padding:13px 20px;white-space:normal;text-align:center}
+  .ss.is-phone-motion .ss-ring{display:block;width:150vw;opacity:.35;will-change:transform}
+  .ss.is-phone-motion .ss-progress{display:block;bottom:68px;height:3px}
+  .ss.is-phone-motion .ss-hint{display:block;bottom:82px;font-size:10px;letter-spacing:.16em}
+
 }
 @media (max-width:760px) and (prefers-reduced-motion:no-preference){
   .cine .cine-card img{animation:phonePhotoArrive .65s ease-out both}
@@ -909,3 +917,5 @@ body:has(.sb-app){overflow:hidden}
 @media (max-width:760px) and (prefers-reduced-motion:reduce){
   .cine .ms-a,.cine .ms-a img{animation:none!important}
 }
+
+@media (max-width:760px) and (max-height:520px){.ss.is-phone-motion .ss-beat{padding:8px 16px 48px}.ss.is-phone-motion .ss-text{font-size:clamp(21px,5vw,29px)}.ss.is-phone-motion .ss-dev{font-size:14px;margin-bottom:5px}.ss.is-phone-motion .ss-cta{margin-top:8px;padding:8px 14px}.ss.is-phone-motion .ss-hint{display:none}.ss.is-phone-motion .ss-progress{bottom:24px}}
