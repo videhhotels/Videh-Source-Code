@@ -11,8 +11,8 @@ export function getTransport() {
   if (!user || !pass) return null;
   const host = process.env.SMTP_HOST; // optional: another provider, or a test server
   const transport = host
-    ? nodemailer.createTransport({ host, port: Number(process.env.SMTP_PORT || 587), secure: process.env.SMTP_SECURE === "true", auth: { user, pass }, tls: { rejectUnauthorized: process.env.SMTP_INSECURE !== "true" } })
-    : nodemailer.createTransport({ service: "gmail", auth: { user, pass } });
+    ? nodemailer.createTransport({ connectionTimeout: 5000, greetingTimeout: 5000, socketTimeout: 8000, host, port: Number(process.env.SMTP_PORT || 587), secure: process.env.SMTP_SECURE === "true", auth: { user, pass }, tls: { rejectUnauthorized: process.env.SMTP_INSECURE !== "true" } })
+    : nodemailer.createTransport({ connectionTimeout: 5000, greetingTimeout: 5000, socketTimeout: 8000, service: "gmail", auth: { user, pass } });
   return { transport, from: `"Hotel Videh Website" <${user}>` };
 }
 
