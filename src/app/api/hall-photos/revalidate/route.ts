@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   try {
     const response = await fetch(`${url}/auth/v1/user`, {
       headers: { apikey: key, Authorization: `Bearer ${token}` },
-      cache: "no-store",
+      cache: "no-store", signal: AbortSignal.timeout(5000),
     });
     if (response.status === 401 || response.status === 403) {
       return NextResponse.json({ error: "Sign in again." }, { status: 401 });
