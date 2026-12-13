@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, CalendarHeart, Users, Phone, UserRound, ChevronDown, Send, Loader2, Mail } from "lucide-react";
 import type { Property } from "@/lib/data";
@@ -34,6 +34,8 @@ export default function EnquiryForm({ venue, source, initial = {}, title }: Prop
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [error, setError] = useState("");
   const router = useRouter();
+  const sending = useRef(false);
+  const previous = useRef<{ fingerprint: string; id: string } | null>(null);
 
   const toggle = (c: string) => setCeremonies(list => list.includes(c) ? list.filter(x => x !== c) : [...list, c]);
   const cleanPhone = phone.replace(/[^0-9]/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
@@ -53,38 +55,36 @@ export default function EnquiryForm({ venue, source, initial = {}, title }: Prop
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (sending.current || !consent) return;
     if (trap) { setState("done"); return; }
     if (name.trim().length < 2) { setError("Please enter your name."); return; }
     if (!/^[6-9]\d{9}$/.test(cleanPhone)) { setError("Please enter a valid 10-digit mobile number."); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setError(email.trim() ? "Please check your email address." : "Please enter your email address."); return; }
     if (!date && !flexible) { setError("Please pick the wedding date, or tick “Date not fixed yet”."); return; }
-    setError(""); setState("sending");
+    setError(""); setState("sending"); sending.current = true;
     const lead = {
       name: name.trim(), phone: cleanPhone, email: email.trim() || null, city,
       wedding_date: flexible ? null : date || null, date_flexible: flexible,
       guests, ceremonies, budget, message: message.trim() || null,
       venue_id: venue?.id || null, venue_name: venue?.name || null,
-      source, page_url: typeof window !== "undefined" ? window.location.href : null,
+      source, page_url: typeof window !== "undefined" ? window.location.origin + window.location.pathname : null, consent, company: trap,
     };
-    let saved = false;
     try {
-      const { getSupabase } = await import("../../lib/supabase");
-      const { error: dbError } = await getSupabase().from("enquiries").insert(lead);
-      if (dbError) throw dbError;
-      saved = true;
-    } catch (err) {
-      console.error("Enquiry not saved to the database", err);
-    }
-    const notify = () => fetch("/api/enquiry-notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead) });
-    if (saved) {
-      notify().catch(() => {}); // team email is a bonus; the enquiry is already safe in the database
+      const fingerprint = JSON.stringify(lead);
+      if (previous.current?.fingerprint !== fingerprint) previous.current = { fingerprint, id: crypto.randomUUID() };
+      const response = await fetch("/api/enquiry", { method:"POST", headers:{"Content-Type":"application/json","Idempotency-Key":previous.current.id},body:fingerprint,signal:AbortSignal.timeout(12000) });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        if (response.status === 409) previous.current = null;
+        setError(typeof body.error === "string" ? body.error : "Could not confirm your enquiry. Please retry.");
+        setState("idle");
+        return;
+      }
       thanks();
-      return;
-    }
-    // Database save failed: try to reach the team by email so the lead is not lost.
-    let emailed = false;
-    try { emailed = (await notify()).ok; } catch {}
-    if (emailed) thanks(); else setState("error");
+    } catch {
+      setError("We could not confirm your enquiry. Please retry; the same submission will not be duplicated.");
+      setState("idle");
+    } finally { sending.current = false; }
   }
 
   if (state === "done") return <div className="enquiry-done" role="status">
