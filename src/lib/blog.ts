@@ -22,7 +22,7 @@ const FULL = "id,slug,title,excerpt,content_md,cover_url,cover_alt,author_name,c
 async function rest<T>(query: string, tags: string[]): Promise<T | null> {
   if (!URL || !KEY) return null;
   try {
-    const res = await fetch(`${URL}/rest/v1/posts?${query}`, { headers: { apikey: KEY }, next: { tags, revalidate: 3600 } });
+    const res = await fetch(`${URL}/rest/v1/posts?${query}`, { headers: { apikey: KEY }, signal: AbortSignal.timeout(5000), next: { tags, revalidate: 3600 } });
     if (!res.ok) { console.error("blog fetch", res.status, await res.text()); return null; }
     return (await res.json()) as T;
   } catch (e) { console.error("blog fetch", e); return null; }
