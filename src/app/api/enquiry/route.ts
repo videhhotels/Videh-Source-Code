@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   if (!uuid.test(id) || !name || name.length < 2 || !phone || !/^[6-9]\d{9}$/.test(phone) ||
       !email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || b.consent !== true ||
       (!flexible && (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) ||
-      new Date(date).toISOString().slice(0,10) !== date || date < new Date().toLocaleDateString("en-CA", { timeZone:"Asia/Kolkata" }))) ||
+      new Date(date).toISOString().slice(0,10) !== date || date < new Date(Date.now() + 19800000).toISOString().slice(0,10))) ||
       !Array.isArray(b.ceremonies) || b.ceremonies.length > 5 || !b.ceremonies.every(c => typeof c === "string" && ceremonies.includes(c))) return response(400,"Please check the enquiry details.");
   if (b.company) return response(400,"Invalid enquiry.");
   const lead = { name, phone, email: email.toLowerCase(), wedding_date:flexible ? null : date, date_flexible:flexible,
@@ -63,12 +63,12 @@ export async function POST(req: Request) {
   if(result?.status==="conflict") return response(409,"The enquiry changed. Please submit it again.");
   if(result?.status==="invalid") return response(400,"Invalid enquiry.");
   if(result?.status!=="created" && result?.status!=="duplicate") return response(503,"Could not confirm your enquiry. Please retry.");
-  if(result.status==="created") {
+  {
     // The persisted enquiry is the source of truth. Email is best-effort and never blocks the response.
     after(async () => {
       try {
-        const { sendEnquiryNotification } = await import("@/lib/enquiry-notification");
-        await sendEnquiryNotification(lead);
+        const { processEnquiryNotification } = await import("@/lib/enquiry-queue");
+        await processEnquiryNotification(id);
       } catch { console.error("Enquiry notification failed"); }
     });
   }
