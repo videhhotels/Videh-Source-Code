@@ -16,7 +16,7 @@ export async function getHallPhotos(): Promise<HallImageSet> {
   try {
     const response = await fetch(
       `${url}/rest/v1/hall_photos?select=storage_path,alt_text,is_cover&order=sort_order.asc,id.asc`,
-      { headers: { apikey: key }, next: { tags: [HALL_PHOTOS_TAG], revalidate: 300 } },
+      { headers: { apikey: key }, signal: AbortSignal.timeout(5000), next: { tags: [HALL_PHOTOS_TAG], revalidate: 300 } },
     );
     if (!response.ok) return fallback;
     const photos: Pick<HallPhoto, "storage_path" | "alt_text" | "is_cover">[] = await response.json();
