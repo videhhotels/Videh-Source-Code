@@ -47,7 +47,7 @@ export async function POST(req: Request) {
       !Array.isArray(b.ceremonies) || b.ceremonies.length > 5 || !b.ceremonies.every(c => typeof c === "string" && ceremonies.includes(c))) return response(400,"Please check the enquiry details.");
   if (b.company) return response(400,"Invalid enquiry.");
   const lead = { name, phone, email: email.toLowerCase(), wedding_date:flexible ? null : date, date_flexible:flexible,
-    city:text(b.city,60), guests:text(b.guests,30), ceremonies:[...new Set(b.ceremonies)], budget:text(b.budget,40),
+    city:text(b.city,60), guests:text(b.guests,30), ceremonies:Array.from(new Set<string>(b.ceremonies as string[])), budget:text(b.budget,40),
     message:text(b.message,2000), venue_id:text(b.venue_id,100), venue_name:text(b.venue_name,120), source:text(b.source,40),
     page_url:text(b.page_url,500), consent:true };
   const ip = req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
