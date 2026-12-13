@@ -14,7 +14,7 @@ const okSlug = (s: unknown): s is string => typeof s === "string" && /^[a-z0-9-]
 async function isStaff(req: Request) {
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token || token.length > 4000) return false;
-  const res = await fetch(`${URL}/auth/v1/user`, { headers: { apikey: KEY, Authorization: `Bearer ${token}` }, cache: "no-store" });
+  const res = await fetch(`${URL}/auth/v1/user`, { headers: { apikey: KEY, Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(5000) });
   if (!res.ok) return false;
   const user = await res.json();
   return STAFF.includes(String(user?.email || "").toLowerCase());
@@ -30,7 +30,7 @@ function secretOk(req: Request) {
 export async function POST(req: Request) {
   if (Number(req.headers.get("content-length") || 0) > 200_000) return NextResponse.json({ ok: false }, { status: 413 });
   const viaWebhook = secretOk(req);
-  if (!viaWebhook && !(await isStaff(req))) return NextResponse.json({ ok: false, error: "Not allowed" }, { status: 401 });
+  if (!viaWebhook && !(await isStaff(req).catch(() => false))) return NextResponse.json({ ok: false, error: "Not allowed" }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
   // Admin sends { slug, oldSlug }; a Supabase webhook sends { record, old_record }.
